@@ -1,0 +1,6 @@
+{
+  "name": "FolioCV",
+  "description": "Estúdio inteligente para criar currículos personalizados a partir de texto livre com IA, modelos prontos, frases de impacto, salvamento na nuvem e exportação direta em PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

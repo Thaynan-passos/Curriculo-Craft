@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --studio-bg: #f6f7f9;
+    --studio-surface: #ffffff;
+    --studio-ink: #0f172a;
+    --studio-muted: #475569;
+    --studio-border: #e5e7eb;
+    --studio-accent: #1d4ed8;
+  }
+
+  html,
+  body {
+    background-color: var(--studio-bg);
+    color: var(--studio-ink);
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    text-wrap: balance;
+  }
+
+  .font-mono-tabular {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Hide interactive editing controls while generating PDF snapshots */
+[data-exporting="true"] [data-no-export="true"] {
+  display: none !important;
+}
+
+[data-exporting="true"] [data-editable="true"] {
+  outline: none !important;
+  background-color: transparent !important;
+}
+
+/* Native A4 Print / Selectable Vector ATS PDF */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  #resume-sheet-printable,
+  #resume-sheet-printable * {
+    visibility: visible;
+  }
+
+  #resume-sheet-printable {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    transform: none !important;
+  }
+
+  #resume-sheet-printable [data-no-export="true"] {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}

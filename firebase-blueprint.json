@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "Resume": {
+      "title": "Resume",
+      "description": "Structured resume document owned by a single authenticated user, including personal info, structured sections, visual style configuration, and optional AI source text.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the resume owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Human-readable document title shown in the user's library.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "personal": {
+          "type": "object",
+          "description": "Personal identification and contact fields (fullName, role, email, phone, location, website, linkedin, photoUrl)."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Executive professional summary paragraph.",
+          "maxLength": 2000
+        },
+        "experiences": {
+          "type": "array",
+          "description": "Work experience entries (maximum 15 items)."
+        },
+        "education": {
+          "type": "array",
+          "description": "Academic education entries (maximum 10 items)."
+        },
+        "skills": {
+          "type": "array",
+          "description": "Professional skills and competencies (maximum 30 strings)."
+        },
+        "projects": {
+          "type": "array",
+          "description": "Selected portfolio or technical projects (maximum 10 items)."
+        },
+        "languages": {
+          "type": "array",
+          "description": "Spoken languages and proficiency levels (maximum 10 items)."
+        },
+        "certifications": {
+          "type": "array",
+          "description": "Relevant certifications and courses (maximum 15 items)."
+        },
+        "style": {
+          "type": "object",
+          "description": "Visual template, hex accentColor, fontPairing, showPhoto, sectionOrder, and hiddenSections."
+        },
+        "sourceText": {
+          "type": "string",
+          "description": "Original freeform text provided by the user for AI structuring.",
+          "maxLength": 15000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned creation timestamp (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-assigned last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "personal",
+        "summary",
+        "experiences",
+        "education",
+        "skills",
+        "projects",
+        "languages",
+        "certifications",
+        "style",
+        "sourceText",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/resumes/{resumeId}": {
+      "schema": {
+        "$ref": "#/entities/Resume"
+      },
+      "description": "Private user-owned resume documents containing personal contact details, structured career history, visual styling, and source text. Strictly isolated to ownerId == request.auth.uid."
+    }
+  }
+}

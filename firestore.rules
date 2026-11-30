@@ -1,0 +1,149 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPersonal(p) {
+      return p is map
+        && p.keys().hasAll(['fullName', 'role', 'email', 'phone', 'location', 'website', 'linkedin', 'photoUrl'])
+        && p.keys().hasOnly(['fullName', 'role', 'email', 'phone', 'location', 'website', 'linkedin', 'photoUrl'])
+        && p.fullName is string && p.fullName.size() <= 120
+        && p.role is string && p.role.size() <= 120
+        && p.email is string && p.email.size() <= 120
+        && p.phone is string && p.phone.size() <= 40
+        && p.location is string && p.location.size() <= 120
+        && p.website is string && p.website.size() <= 200
+        && p.linkedin is string && p.linkedin.size() <= 200
+        && p.photoUrl is string && p.photoUrl.size() <= 180000;
+    }
+
+    function isValidStyle(s) {
+      return s is map
+        && s.keys().hasAll(['template', 'accentColor', 'fontPairing', 'showPhoto', 'sectionOrder', 'hiddenSections'])
+        && s.keys().hasOnly(['template', 'accentColor', 'fontPairing', 'showPhoto', 'sectionOrder', 'hiddenSections'])
+        && s.template is string && s.template in ['classic', 'modern', 'ats', 'creative']
+        && s.accentColor is string && s.accentColor.size() == 7 && s.accentColor.matches('^#[0-9a-fA-F]{6}$')
+        && s.fontPairing is string && s.fontPairing in ['editorial', 'modern', 'ats', 'author']
+        && s.showPhoto is bool
+        && s.sectionOrder is list && s.sectionOrder.size() >= 1 && s.sectionOrder.size() <= 8
+        && s.sectionOrder.hasOnly(['summary', 'experiences', 'education', 'skills', 'projects', 'languages', 'certifications'])
+        && s.hiddenSections is list && s.hiddenSections.size() <= 8
+        && s.hiddenSections.hasOnly(['summary', 'experiences', 'education', 'skills', 'projects', 'languages', 'certifications']);
+    }
+
+    function isValidResume(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'personal',
+          'summary',
+          'experiences',
+          'education',
+          'skills',
+          'projects',
+          'languages',
+          'certifications',
+          'style',
+          'sourceText',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'personal',
+          'summary',
+          'experiences',
+          'education',
+          'skills',
+          'projects',
+          'languages',
+          'certifications',
+          'style',
+          'sourceText',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && isValidPersonal(data.personal)
+        && data.summary is string && data.summary.size() <= 2000
+        && data.experiences is list && data.experiences.size() <= 15
+        && (data.experiences.size() == 0 || data.experiences[0] is map)
+        && data.education is list && data.education.size() <= 10
+        && (data.education.size() == 0 || data.education[0] is map)
+        && data.skills is list && data.skills.size() <= 30
+        && (data.skills.size() == 0 || (data.skills[0] is string && data.skills[0].size() <= 80))
+        && data.projects is list && data.projects.size() <= 10
+        && (data.projects.size() == 0 || data.projects[0] is map)
+        && data.languages is list && data.languages.size() <= 10
+        && (data.languages.size() == 0 || data.languages[0] is map)
+        && data.certifications is list && data.certifications.size() <= 15
+        && (data.certifications.size() == 0 || data.certifications[0] is map)
+        && isValidStyle(data.style)
+        && data.sourceText is string && data.sourceText.size() <= 15000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /resumes/{resumeId} {
+      allow get: if isSignedIn() && isValidId(resumeId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedEmail()
+        && isValidId(resumeId)
+        && isValidResume(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedEmail()
+        && isValidId(resumeId)
+        && isValidResume(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'personal',
+            'summary',
+            'experiences',
+            'education',
+            'skills',
+            'projects',
+            'languages',
+            'certifications',
+            'style',
+            'sourceText',
+            'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['style', 'updatedAt'])
+        );
+      allow delete: if isVerifiedEmail() && isValidId(resumeId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}
